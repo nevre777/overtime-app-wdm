@@ -1,0 +1,88 @@
+{
+  "version": "3.0",
+  "exportDate": "2025-11-17",
+  "employees": [
+    {
+      "id": 1001,
+      "name": "Sarah Kowalchuk",
+      "hourlyRate": 23.91,
+      "defaultStore": "1339",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1002,
+      "name": "Mike Chen",
+      "hourlyRate": 19.50,
+      "defaultStore": "1339",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1003,
+      "name": "Ashley Thompson",
+      "hourlyRate": 17.25,
+      "defaultStore": "4505",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1004,
+      "name": "James Wilson",
+      "hourlyRate": 16.50,
+      "defaultStore": "4505",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1005,
+      "name": "Emma Rodriguez",
+      "hourlyRate": 15.75,
+      "defaultStore": "Both",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1006,
+      "name": "Tyler Johnson",
+      "hourlyRate": 15.00,
+      "defaultStore": "1339",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1007,
+      "name": "Jessica Lee",
+      "hourlyRate": 18.00,
+      "defaultStore": "4505",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1008,
+      "name": "David Martinez",
+      "hourlyRate": 21.00,
+      "defaultStore": "1339",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1009,
+      "name": "Rachel Kim",
+      "hourlyRate": 16.00,
+      "defaultStore": "Both",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1010,
+      "name": "Brandon Smith",
+      "hourlyRate": 15.50,
+      "defaultStore": "4505",
+      "totalOT": 0,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    }
+  ],
+  "schedules": [],
+  "otEntries": []
+}
