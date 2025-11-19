@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tim Hortons OT Tracker v3.0 - With Wage Management</title>
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        .gradient-border {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            padding: 1px;
+            border-radius: 0.75rem;
+        }
+        .inner-content {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+        }
+        .stat-card {
+            @apply bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 p-6;
+        }
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header with Data Management -->
+        <div class="gradient-border mb-6">
+            <div class="inner-content">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h1 class="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                            Tim Hortons OT Tracker v3.0
+                        </h1>
+                        <p class="text-sm text-gray-600 mt-1">Stores 1339 & 4505 • Individual Wage Tracking</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportData()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            Export JSON
+                        </button>
+                        <button onclick="document.getElementById('importFile').click()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                            Import JSON
+                        </button>
+                        <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
+                        <button onclick="openEmployeeManager()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            Manage Employees
+                        </button>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center mt-3">
+                    <div class="text-sm text-gray-500">
+                        Current Period: <span class="font-bold" id="currentPeriod">Period 20</span>
+                        <span class="ml-2" id="periodDates">(Sep 7 - Sep 20, 2025)</span>
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        <span class="inline-block w-2 h-2 bg-green-500 rounded-full pulse-dot"></span>
+                        <span id="employeeCount">0</span> employees tracked
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="stat-card">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-500 uppercase tracking-wide">Period OT Hours</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-1" id="periodOT">0 hrs</p>
+                        <p class="text-xs text-gray-600 mt-1">All employees</p>
+                    </div>
+                    <span class="text-2xl">⏰</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-500 uppercase tracking-wide">Period OT Cost</p>
+                        <p class="text-2xl font-bold text-green-600 mt-1" id="periodCost">$0</p>
+                        <p class="text-xs text-gray-600 mt-1">Based on individual rates</p>
+                    </div>
+                    <span class="text-2xl">💰</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-500 uppercase tracking-wide">Avg Hourly Rate</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-1" id="avgRate">$0</p>
+                        <p class="text-xs text-gray-600 mt-1">Weighted average</p>
+                    </div>
+                    <span class="text-2xl">📊</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-500 uppercase tracking-wide">At Risk</p>
+                        <p class="text-2xl font-bold text-red-600 mt-1" id="atRiskCount">0</p>
+                        <p class="text-xs text-gray-600 mt-1">Approaching 40hrs</p>
+                    </div>
+                    <span class="text-2xl">⚠️</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Manager Modal -->
+        <div id="employeeModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+            <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white">
+                <div class="mt-3">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-6">👥 Employee Management</h3>
+                    
+                    <!-- Add New Employee -->
+                    <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+                        <h4 class="font-semibold text-gray-700 mb-3">Add New Employee</h4>
+                        <div class="grid grid-cols-4 gap-3">
+                            <input type="text" id="newEmpName" placeholder="Employee Name" class="px-3 py-2 border rounded-lg">
+                            <input type="number" id="newEmpRate" placeholder="Hourly Rate ($)" step="0.25" min="15" class="px-3 py-2 border rounded-lg">
+                            <select id="newEmpStore" class="px-3 py-2 border rounded-lg">
+                                <option value="">Select Store</option>
+                                <option value="1339">Store 1339</option>
+                                <option value="4505">Store 4505</option>
+                                <option value="Both">Both Stores</option>
+                            </select>
+                            <button onclick="addEmployee()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                + Add Employee
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Employee List -->
+                    <div class="max-h-96 overflow-y-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-100 sticky top-0">
+                                <tr>
+                                    <th class="px-4 py-2 text-left">Employee Name</th>
+                                    <th class="px-4 py-2 text-center">Hourly Rate</th>
+                                    <th class="px-4 py-2 text-center">Default Store</th>
+                                    <th class="px-4 py-2 text-center">Total OT (Period)</th>
+                                    <th class="px-4 py-2 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeeTableBody">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Bulk Actions -->
+                    <div class="mt-4 p-3 bg-blue-50 rounded-lg">
+                        <p class="text-sm text-blue-700 mb-2">💡 Tip: You can import employee data from a JSON file with their wage rates</p>
+                        <div class="flex gap-2">
+                            <button onclick="downloadEmployeeTemplate()" class="text-sm px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700">
+                                Download Template
+                            </button>
+                            <button onclick="applyDefaultRates()" class="text-sm px-3 py-1 bg-gray-600 text-white rounded hover:bg-gray-700">
+                                Apply SK Min Wage ($15) to All
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 flex justify-end">
+                        <button onclick="closeEmployeeModal()" class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Input Section -->
+        <div class="gradient-border mb-6">
+            <div class="inner-content">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">📅 Weekly Schedule Input</h2>
+                
+                <div class="space-y-4">
+                    <div class="flex gap-3 items-end">
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-600 mb-1">Employee</label>
+                            <select id="scheduleEmployee" class="w-full px-3 py-2 border rounded-lg" onchange="updateEmployeeRate()">
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+                        <div class="w-32">
+                            <label class="block text-xs text-gray-600 mb-1">Hourly Rate</label>
+                            <input type="text" id="employeeRate" readonly class="w-full px-3 py-2 border rounded-lg bg-gray-100" placeholder="$0.00">
+                        </div>
+                        <div class="w-32">
+                            <label class="block text-xs text-gray-600 mb-1">Store</label>
+                            <select id="scheduleStore" class="w-full px-3 py-2 border rounded-lg">
+                                <option value="1339">Store 1339</option>
+                                <option value="4505">Store 4505</option>
+                            </select>
+                        </div>
+                        <div class="w-32">
+                            <label class="block text-xs text-gray-600 mb-1">Week Starting</label>
+                            <input type="date" id="scheduleWeek" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                    </div>
+                    
+                    <!-- Daily Hours Grid -->
+                    <div class="grid grid-cols-7 gap-2">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1 text-center font-semibold">SUN</label>
+                            <input type="number" id="sun" step="0.5" min="0" max="16" class="w-full px-2 py-1 border rounded text-center text-sm" placeholder="0" onchange="calculateProjectedOT()">
+                            <label class="flex items-center justify-center mt-1">
+                                <input type="checkbox" id="sunStat" class="mr-1" onchange="calculateProjectedOT()">
+                                <span class="text-xs">STAT</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1 text-center font-semibold">MON</label>
+                            <input type="number" id="mon" step="0.5" min="0" max="16" class="w-full px-2 py-1 border rounded text-center text-sm" placeholder="0" onchange="calculateProjectedOT()">
+                            <label class="flex items-center justify-center mt-1">
+                                <input type="checkbox" id="monStat" class="mr-1" onchange="calculateProjectedOT()">
+                                <span class="text-xs">STAT</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1 text-center font-semibold">TUE</label>
+                            <input type="number" id="tue" step="0.5" min="0" max="16" class="w-full px-2 py-1 border rounded text-center text-sm" placeholder="0" onchange="calculateProjectedOT()">
+                            <label class="flex items-center justify-center mt-1">
+                                <input type="checkbox" id="tueStat" class="mr-1" onchange="calculateProjectedOT()">
+                                <span class="text-xs">STAT</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1 text-center font-semibold">WED</label>
+                            <input type="number" id="wed" step="0.5" min="0" max="16" class="w-full px-2 py-1 border rounded text-center text-sm" placeholder="0" onchange="calculateProjectedOT()">
+                            <label class="flex items-center justify-center mt-1">
+                                <input type="checkbox" id="wedStat" class="mr-1" onchange="calculateProjectedOT()">
+                                <span class="text-xs">STAT</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1 text-center font-semibold">THU</label>
+                            <input type="number" id="thu" step="0.5" min="0" max="16" class="w-full px-2 py-1 border rounded text-center text-sm" placeholder="0" onchange="calculateProjectedOT()">
+                            <label class="flex items-center justify-center mt-1">
+                                <input type="checkbox" id="thuStat" class="mr-1" onchange="calculateProjectedOT()">
+                                <span class="text-xs">STAT</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1 text-center font-semibold">FRI</label>
+                            <input type="number" id="fri" step="0.5" min="0" max="16" class="w-full px-2 py-1 border rounded text-center text-sm" placeholder="0" onchange="calculateProjectedOT()">
+                            <label class="flex items-center justify-center mt-1">
+                                <input type="checkbox" id="friStat" class="mr-1" onchange="calculateProjectedOT()">
+                                <span class="text-xs">STAT</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1 text-center font-semibold">SAT</label>
+                            <input type="number" id="sat" step="0.5" min="0" max="16" class="w-full px-2 py-1 border rounded text-center text-sm" placeholder="0" onchange="calculateProjectedOT()">
+                            <label class="flex items-center justify-center mt-1">
+                                <input type="checkbox" id="satStat" class="mr-1" onchange="calculateProjectedOT()">
+                                <span class="text-xs">STAT</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Projections -->
+                    <div class="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-lg">
+                        <div class="grid grid-cols-4 gap-4 text-sm">
+                            <div>
+                                <span class="text-gray-600">Total Hours:</span>
+                                <span class="font-bold ml-2" id="totalScheduled">0</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Regular (≤40):</span>
+                                <span class="font-bold ml-2" id="regularHours">0</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">OT Hours:</span>
+                                <span class="font-bold ml-2 text-orange-600" id="projectedEmployeeOT">0</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Est. Cost:</span>
+                                <span class="font-bold ml-2 text-green-600" id="estimatedCost">$0</span>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-xs text-gray-500" id="costBreakdown">
+                            <!-- Detailed breakdown will appear here -->
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button onclick="saveSchedule()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            💾 Save Schedule
+                        </button>
+                        <button onclick="clearScheduleForm()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                            Clear Form
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- OT Entry Form -->
+        <div class="gradient-border mb-6">
+            <div class="inner-content">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">➕ Record Actual Overtime</h2>
+                <form id="otForm" class="space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Date</label>
+                            <input type="date" id="otDate" required class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Employee</label>
+                            <select id="otEmployee" required class="w-full px-3 py-2 border rounded-lg" onchange="updateOTRate()">
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">OT Hours</label>
+                            <input type="number" id="otHours" step="0.25" min="0" required class="w-full px-3 py-2 border rounded-lg" onchange="calculateOTCost()">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">OT Cost</label>
+                            <input type="text" id="otCost" readonly class="w-full px-3 py-2 border rounded-lg bg-gray-100">
+                        </div>
+                        <div class="flex items-end">
+                            <label class="flex items-center gap-2">
+                                <input type="checkbox" id="isStatutory" onchange="calculateOTCost()">
+                                <span class="text-sm">Stat Holiday (2.5x)</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Store</label>
+                            <select id="otStore" class="w-full px-3 py-2 border rounded-lg">
+                                <option value="1339">Store 1339</option>
+                                <option value="4505">Store 4505</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Reason</label>
+                            <select id="otReason" class="w-full px-3 py-2 border rounded-lg">
+                                <option value="">Select reason</option>
+                                <option value="Call-in">Call-in/Absence</option>
+                                <option value="High Sales">High Sales</option>
+                                <option value="Short Staffed">Short Staffed</option>
+                                <option value="Training">Training</option>
+                                <option value="Stat Holiday">Statutory Holiday</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Approved By</label>
+                            <input type="text" id="approvedBy" placeholder="Manager name" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                        ✅ Record OT
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Recent Entries -->
+        <div class="gradient-border">
+            <div class="inner-content">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">📋 Recent OT Entries</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="text-left py-2">Date</th>
+                                <th class="text-left">Employee</th>
+                                <th class="text-center">Store</th>
+                                <th class="text-center">Hours</th>
+                                <th class="text-center">Cost</th>
+                                <th class="text-left">Reason</th>
+                                <th class="text-center">Approved</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="entriesTable">
+                            <!-- Dynamic content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data structures
+        let employees = JSON.parse(localStorage.getItem('employees') || '[]');
+        let schedules = JSON.parse(localStorage.getItem('schedules') || '[]');
+        let otEntries = JSON.parse(localStorage.getItem('otEntries') || '[]');
+        
+        // Period calculation
+        const PERIOD_START = new Date('2025-09-07');
+        const PERIOD_LENGTH = 14;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('scheduleWeek').value = getWeekStart(new Date());
+            document.getElementById('otDate').value = new Date().toISOString().split('T')[0];
+            
+            updateEmployeeDropdowns();
+            updateStats();
+            updateEntriesTable();
+            updatePeriodDisplay();
+        });
+        
+        // Employee Management
+        function openEmployeeManager() {
+            updateEmployeeTable();
+            document.getElementById('employeeModal').classList.remove('hidden');
+        }
+        
+        function closeEmployeeModal() {
+            document.getElementById('employeeModal').classList.add('hidden');
+        }
+        
+        function addEmployee() {
+            const name = document.getElementById('newEmpName').value;
+            const rate = parseFloat(document.getElementById('newEmpRate').value);
+            const store = document.getElementById('newEmpStore').value;
+            
+            if (!name || !rate || !store) {
+                alert('Please fill all fields');
+                return;
+            }
+            
+            const employee = {
+                id: Date.now(),
+                name: name,
+                hourlyRate: rate,
+                defaultStore: store,
+                totalOT: 0,
+                createdAt: new Date().toISOString()
+            };
+            
+            employees.push(employee);
+            localStorage.setItem('employees', JSON.stringify(employees));
+            
+            // Clear form
+            document.getElementById('newEmpName').value = '';
+            document.getElementById('newEmpRate').value = '';
+            document.getElementById('newEmpStore').value = '';
+            
+            updateEmployeeTable();
+            updateEmployeeDropdowns();
+            updateStats();
+        }
+        
+        function updateEmployeeTable() {
+            const tbody = document.getElementById('employeeTableBody');
+            
+            if (employees.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">No employees added yet</td></tr>';
+                return;
+            }
+            
+            let html = '';
+            employees.forEach(emp => {
+                const periodOT = calculateEmployeePeriodOT(emp.name);
+                html += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-2 font-medium">${emp.name}</td>
+                        <td class="px-4 py-2 text-center">$${emp.hourlyRate.toFixed(2)}</td>
+                        <td class="px-4 py-2 text-center">${emp.defaultStore}</td>
+                        <td class="px-4 py-2 text-center">${periodOT.toFixed(2)} hrs</td>
+                        <td class="px-4 py-2 text-center">
+                            <button onclick="editEmployee(${emp.id})" class="text-blue-600 hover:text-blue-800 mr-2">Edit</button>
+                            <button onclick="deleteEmployee(${emp.id})" class="text-red-600 hover:text-red-800">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+        
+        function calculateEmployeePeriodOT(employeeName) {
+            const period = getCurrentPeriod();
+            let total = 0;
+            
+            otEntries.forEach(entry => {
+                const entryDate = new Date(entry.date);
+                if (entry.employee === employeeName && 
+                    entryDate >= period.start && 
+                    entryDate <= period.end) {
+                    total += entry.hours;
+                }
+            });
+            
+            return total;
+        }
+        
+        function editEmployee(id) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+            
+            const newRate = prompt(`Enter new hourly rate for ${emp.name}:`, emp.hourlyRate);
+            if (newRate && !isNaN(newRate)) {
+                emp.hourlyRate = parseFloat(newRate);
+                localStorage.setItem('employees', JSON.stringify(employees));
+                updateEmployeeTable();
+                updateStats();
+            }
+        }
+        
+        function deleteEmployee(id) {
+            if (confirm('Are you sure? This will not delete OT entries.')) {
+                employees = employees.filter(e => e.id !== id);
+                localStorage.setItem('employees', JSON.stringify(employees));
+                updateEmployeeTable();
+                updateEmployeeDropdowns();
+                updateStats();
+            }
+        }
+        
+        function updateEmployeeDropdowns() {
+            const scheduleSelect = document.getElementById('scheduleEmployee');
+            const otSelect = document.getElementById('otEmployee');
+            
+            let html = '<option value="">Select Employee</option>';
+            employees.forEach(emp => {
+                html += `<option value="${emp.name}">${emp.name} ($${emp.hourlyRate}/hr)</option>`;
+            });
+            
+            scheduleSelect.innerHTML = html;
+            otSelect.innerHTML = html;
+            
+            document.getElementById('employeeCount').textContent = employees.length;
+        }
+        
+        function updateEmployeeRate() {
+            const name = document.getElementById('scheduleEmployee').value;
+            const emp = employees.find(e => e.name === name);
+            
+            if (emp) {
+                document.getElementById('employeeRate').value = `$${emp.hourlyRate.toFixed(2)}`;
+                const store = emp.defaultStore;
+                if (store !== 'Both') {
+                    document.getElementById('scheduleStore').value = store;
+                }
+            } else {
+                document.getElementById('employeeRate').value = '';
+            }
+        }
+        
+        function updateOTRate() {
+            const name = document.getElementById('otEmployee').value;
+            const emp = employees.find(e => e.name === name);
+            
+            if (emp) {
+                const store = emp.defaultStore;
+                if (store !== 'Both') {
+                    document.getElementById('otStore').value = store;
+                }
+                calculateOTCost();
+            }
+        }
+        
+        // Calculate OT cost in real-time
+        function calculateOTCost() {
+            const empName = document.getElementById('otEmployee').value;
+            const hours = parseFloat(document.getElementById('otHours').value) || 0;
+            const isStat = document.getElementById('isStatutory').checked;
+            
+            const emp = employees.find(e => e.name === empName);
+            if (!emp) {
+                document.getElementById('otCost').value = '$0.00';
+                return;
+            }
+            
+            const rate = isStat ? 2.5 : 1.5;
+            const cost = hours * emp.hourlyRate * rate;
+            document.getElementById('otCost').value = `$${cost.toFixed(2)}`;
+        }
+        
+        // Calculate projected OT for schedule
+        function calculateProjectedOT() {
+            const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+            const empName = document.getElementById('scheduleEmployee').value;
+            const emp = employees.find(e => e.name === empName);
+            
+            let totalHours = 0;
+            let statHours = 0;
+            
+            days.forEach(day => {
+                const hours = parseFloat(document.getElementById(day).value) || 0;
+                const isStat = document.getElementById(day + 'Stat').checked;
+                
+                totalHours += hours;
+                if (isStat) {
+                    statHours += hours;
+                }
+            });
+            
+            const regularHours = Math.min(40, totalHours - statHours);
+            const otHours = Math.max(0, totalHours - statHours - 40);
+            
+            document.getElementById('totalScheduled').textContent = totalHours.toFixed(2);
+            document.getElementById('regularHours').textContent = regularHours.toFixed(2);
+            document.getElementById('projectedEmployeeOT').textContent = otHours.toFixed(2);
+            
+            if (emp) {
+                const regularCost = regularHours * emp.hourlyRate;
+                const otCost = otHours * emp.hourlyRate * 1.5;
+                const statCost = statHours * emp.hourlyRate * 2.5;
+                const totalCost = regularCost + otCost + statCost;
+                
+                document.getElementById('estimatedCost').textContent = `$${totalCost.toFixed(2)}`;
+                
+                // Show breakdown
+                let breakdown = `Regular: $${regularCost.toFixed(2)}`;
+                if (otHours > 0) breakdown += ` | OT (1.5x): $${otCost.toFixed(2)}`;
+                if (statHours > 0) breakdown += ` | Stat (2.5x): $${statCost.toFixed(2)}`;
+                
+                document.getElementById('costBreakdown').textContent = breakdown;
+            } else {
+                document.getElementById('estimatedCost').textContent = '$0.00';
+                document.getElementById('costBreakdown').textContent = 'Select an employee to see cost calculation';
+            }
+            
+            // Show warning if approaching OT
+            if (totalHours > 37 && empName) {
+                document.getElementById('costBreakdown').innerHTML += 
+                    '<div class="mt-2 text-red-600 font-semibold">⚠️ Warning: Approaching overtime threshold!</div>';
+            }
+        }
+        
+        // Save schedule
+        function saveSchedule() {
+            const empName = document.getElementById('scheduleEmployee').value;
+            const emp = employees.find(e => e.name === empName);
+            
+            if (!emp) {
+                alert('Please select an employee');
+                return;
+            }
+            
+            const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+            const schedule = {
+                id: Date.now(),
+                employee: empName,
+                employeeId: emp.id,
+                hourlyRate: emp.hourlyRate,
+                store: document.getElementById('scheduleStore').value,
+                weekStart: document.getElementById('scheduleWeek').value,
+                hours: {},
+                statDays: {},
+                totalHours: 0,
+                projectedOT: 0,
+                createdAt: new Date().toISOString()
+            };
+            
+            days.forEach(day => {
+                schedule.hours[day] = parseFloat(document.getElementById(day).value) || 0;
+                schedule.statDays[day] = document.getElementById(day + 'Stat').checked;
+                schedule.totalHours += schedule.hours[day];
+            });
+            
+            const nonStatHours = schedule.totalHours - Object.keys(schedule.statDays).filter(d => schedule.statDays[d]).reduce((sum, d) => sum + schedule.hours[d], 0);
+            schedule.projectedOT = Math.max(0, nonStatHours - 40);
+            
+            schedules.push(schedule);
+            localStorage.setItem('schedules', JSON.stringify(schedules));
+            
+            clearScheduleForm();
+            updateStats();
+            
+            if (schedule.projectedOT > 0) {
+                alert(`⚠️ ${empName} scheduled for ${schedule.totalHours} hours (${schedule.projectedOT} OT hours projected)`);
+            }
+        }
+        
+        function clearScheduleForm() {
+            document.getElementById('scheduleEmployee').value = '';
+            document.getElementById('employeeRate').value = '';
+            const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+            days.forEach(day => {
+                document.getElementById(day).value = '';
+                document.getElementById(day + 'Stat').checked = false;
+            });
+            document.getElementById('totalScheduled').textContent = '0';
+            document.getElementById('regularHours').textContent = '0';
+            document.getElementById('projectedEmployeeOT').textContent = '0';
+            document.getElementById('estimatedCost').textContent = '$0.00';
+            document.getElementById('costBreakdown').textContent = '';
+        }
+        
+        // OT Entry
+        document.getElementById('otForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const empName = document.getElementById('otEmployee').value;
+            const emp = employees.find(e => e.name === empName);
+            
+            if (!emp) {
+                alert('Please select an employee');
+                return;
+            }
+            
+            const hours = parseFloat(document.getElementById('otHours').value);
+            const isStat = document.getElementById('isStatutory').checked;
+            const rate = isStat ? 2.5 : 1.5;
+            const cost = hours * emp.hourlyRate * rate;
+            
+            const entry = {
+                id: Date.now(),
+                date: document.getElementById('otDate').value,
+                employee: empName,
+                employeeId: emp.id,
+                hourlyRate: emp.hourlyRate,
+                store: document.getElementById('otStore').value,
+                hours: hours,
+                cost: cost,
+                reason: document.getElementById('otReason').value,
+                approvedBy: document.getElementById('approvedBy').value,
+                isStatutory: isStat,
+                timestamp: new Date().toISOString()
+            };
+            
+            otEntries.push(entry);
+            localStorage.setItem('otEntries', JSON.stringify(otEntries));
+            
+            document.getElementById('otForm').reset();
+            document.getElementById('otDate').value = new Date().toISOString().split('T')[0];
+            
+            updateEntriesTable();
+            updateStats();
+        });
+        
+        // Update entries table
+        function updateEntriesTable() {
+            const tbody = document.getElementById('entriesTable');
+            const recentEntries = otEntries.slice(-10).reverse();
+            
+            if (recentEntries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-gray-500">No entries yet</td></tr>';
+                return;
+            }
+            
+            let html = '';
+            recentEntries.forEach(entry => {
+                const rateBadge = entry.isStatutory ? 
+                    '<span class="text-xs bg-purple-100 text-purple-700 px-1 rounded ml-1">STAT</span>' : '';
+                
+                html += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="py-2">${new Date(entry.date).toLocaleDateString()}</td>
+                        <td class="font-medium">${entry.employee}</td>
+                        <td class="text-center">${entry.store}</td>
+                        <td class="text-center">${entry.hours}${rateBadge}</td>
+                        <td class="text-center font-semibold text-green-600">$${entry.cost.toFixed(2)}</td>
+                        <td>${entry.reason || '-'}</td>
+                        <td class="text-center">${entry.approvedBy || '-'}</td>
+                        <td class="text-center">
+                            <button onclick="deleteEntry(${entry.id})" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+        
+        function deleteEntry(id) {
+            if (confirm('Delete this entry?')) {
+                otEntries = otEntries.filter(e => e.id !== id);
+                localStorage.setItem('otEntries', JSON.stringify(otEntries));
+                updateEntriesTable();
+                updateStats();
+            }
+        }
+        
+        // Stats calculation
+        function updateStats() {
+            const period = getCurrentPeriod();
+            let periodOT = 0;
+            let periodCost = 0;
+            let totalWeightedRate = 0;
+            let totalHours = 0;
+            
+            otEntries.forEach(entry => {
+                const entryDate = new Date(entry.date);
+                if (entryDate >= period.start && entryDate <= period.end) {
+                    periodOT += entry.hours;
+                    periodCost += entry.cost;
+                    
+                    // For weighted average
+                    totalWeightedRate += (entry.hourlyRate || 15) * entry.hours;
+                    totalHours += entry.hours;
+                }
+            });
+            
+            const avgRate = totalHours > 0 ? totalWeightedRate / totalHours : 0;
+            
+            // Count at-risk employees
+            const employeeHours = {};
+            [...schedules, ...otEntries].forEach(item => {
+                const itemDate = new Date(item.weekStart || item.date);
+                if (itemDate >= period.start && itemDate <= period.end) {
+                    if (!employeeHours[item.employee]) {
+                        employeeHours[item.employee] = 0;
+                    }
+                    employeeHours[item.employee] += item.totalHours || item.hours || 0;
+                }
+            });
+            
+            const atRisk = Object.values(employeeHours).filter(h => h > 37).length;
+            
+            document.getElementById('periodOT').textContent = periodOT.toFixed(2) + ' hrs';
+            document.getElementById('periodCost').textContent = '$' + periodCost.toFixed(2);
+            document.getElementById('avgRate').textContent = '$' + avgRate.toFixed(2);
+            document.getElementById('atRiskCount').textContent = atRisk;
+        }
+        
+        // Period calculation
+        function getCurrentPeriod() {
+            const today = new Date();
+            const daysDiff = Math.floor((today - PERIOD_START) / (1000 * 60 * 60 * 24));
+            const periodNumber = Math.floor(daysDiff / PERIOD_LENGTH) + 20;
+            const periodStart = new Date(PERIOD_START.getTime() + (Math.floor(daysDiff / PERIOD_LENGTH) * PERIOD_LENGTH * 24 * 60 * 60 * 1000));
+            const periodEnd = new Date(periodStart.getTime() + (13 * 24 * 60 * 60 * 1000));
+            
+            return { number: periodNumber, start: periodStart, end: periodEnd };
+        }
+        
+        function updatePeriodDisplay() {
+            const period = getCurrentPeriod();
+            document.getElementById('currentPeriod').textContent = `Period ${period.number}`;
+            document.getElementById('periodDates').textContent = 
+                `(${period.start.toLocaleDateString()} - ${period.end.toLocaleDateString()})`;
+        }
+        
+        function getWeekStart(date) {
+            const d = new Date(date);
+            const day = d.getDay();
+            const diff = d.getDate() - day;
+            return new Date(d.setDate(diff)).toISOString().split('T')[0];
+        }
+        
+        // Export/Import functions
+        function exportData() {
+            const data = {
+                version: '3.0',
+                exportDate: new Date().toISOString(),
+                employees: employees,
+                schedules: schedules,
+                otEntries: otEntries
+            };
+            
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tim-hortons-ot-data-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+
+                    // Show import options
+                    const isMerge = confirm('MERGE data (recommended)?\n\nYES = Add new entries and merge employees\nNO = Replace ALL existing data');
+
+                    if (!isMerge && !confirm('⚠️ This will DELETE all existing data. Are you sure?')) {
+                        return;
+                    }
+
+                    let stats = {
+                        employeesAdded: 0,
+                        employeesUpdated: 0,
+                        entriesAdded: 0,
+                        entriesDuplicates: 0,
+                        schedulesAdded: 0
+                    };
+
+                    if (isMerge) {
+                        // Merge employees
+                        const importedEmployees = data.employees || [];
+                        importedEmployees.forEach(impEmp => {
+                            const existing = employees.find(e => e.name === impEmp.name);
+                            if (existing) {
+                                // Update hourly rate if different
+                                if (existing.hourlyRate !== impEmp.hourlyRate) {
+                                    existing.hourlyRate = impEmp.hourlyRate;
+                                    stats.employeesUpdated++;
+                                }
+                            } else {
+                                // Add new employee
+                                const newEmp = {
+                                    id: impEmp.id || Date.now() + Math.random(),
+                                    name: impEmp.name,
+                                    hourlyRate: impEmp.hourlyRate || 15,
+                                    defaultStore: impEmp.defaultStore || '1339',
+                                    createdAt: impEmp.createdAt || new Date().toISOString()
+                                };
+                                employees.push(newEmp);
+                                stats.employeesAdded++;
+                            }
+                        });
+
+                        // Merge OT entries (check for duplicates by ID and timestamp)
+                        const importedEntries = data.otEntries || [];
+                        importedEntries.forEach(impEntry => {
+                            const isDuplicate = otEntries.some(e =>
+                                e.id === impEntry.id ||
+                                (e.employee === impEntry.employee &&
+                                 e.date === impEntry.date &&
+                                 e.hours === impEntry.hours &&
+                                 e.timestamp === impEntry.timestamp)
+                            );
+
+                            if (!isDuplicate) {
+                                const newEntry = {
+                                    ...impEntry,
+                                    id: impEntry.id || Date.now() + Math.random(),
+                                    importedFrom: data.exportedBy || 'imported',
+                                    importedAt: new Date().toISOString()
+                                };
+                                otEntries.push(newEntry);
+                                stats.entriesAdded++;
+                            } else {
+                                stats.entriesDuplicates++;
+                            }
+                        });
+
+                        // Merge schedules
+                        const importedSchedules = data.schedules || [];
+                        importedSchedules.forEach(impSch => {
+                            const isDuplicate = schedules.some(s =>
+                                s.id === impSch.id ||
+                                (s.employee === impSch.employee &&
+                                 s.weekStart === impSch.weekStart &&
+                                 s.store === impSch.store)
+                            );
+
+                            if (!isDuplicate) {
+                                schedules.push({
+                                    ...impSch,
+                                    id: impSch.id || Date.now() + Math.random()
+                                });
+                                stats.schedulesAdded++;
+                            }
+                        });
+
+                    } else {
+                        // Replace mode
+                        employees = data.employees || [];
+                        schedules = data.schedules || [];
+                        otEntries = data.otEntries || [];
+
+                        stats.employeesAdded = employees.length;
+                        stats.entriesAdded = otEntries.length;
+                        stats.schedulesAdded = schedules.length;
+                    }
+
+                    // Save to localStorage
+                    localStorage.setItem('employees', JSON.stringify(employees));
+                    localStorage.setItem('schedules', JSON.stringify(schedules));
+                    localStorage.setItem('otEntries', JSON.stringify(otEntries));
+
+                    // Update UI
+                    updateEmployeeDropdowns();
+                    updateStats();
+                    updateEntriesTable();
+
+                    // Show detailed summary
+                    let summary = `✅ Import Complete!\n\n`;
+                    summary += `Employees: +${stats.employeesAdded} new`;
+                    if (stats.employeesUpdated > 0) summary += `, ${stats.employeesUpdated} updated`;
+                    summary += `\n`;
+                    summary += `OT Entries: +${stats.entriesAdded} new`;
+                    if (stats.entriesDuplicates > 0) summary += `, ${stats.entriesDuplicates} duplicates skipped`;
+                    summary += `\n`;
+                    if (stats.schedulesAdded > 0) summary += `Schedules: +${stats.schedulesAdded} new\n`;
+
+                    if (data.exportedBy) summary += `\nSource: ${data.exportedBy}`;
+                    if (data.period) summary += `\nPeriod: ${data.period}`;
+
+                    alert(summary);
+
+                } catch (err) {
+                    alert('Error importing data: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+
+            // Reset file input
+            event.target.value = '';
+        }
+        
+        // Template download
+        function downloadEmployeeTemplate() {
+            const template = {
+                version: '3.0',
+                employees: [
+                    { name: 'John Doe', hourlyRate: 17.50, defaultStore: '1339' },
+                    { name: 'Jane Smith', hourlyRate: 19.25, defaultStore: '4505' },
+                    { name: 'Mike Johnson', hourlyRate: 15.00, defaultStore: 'Both' }
+                ]
+            };
+            
+            const json = JSON.stringify(template, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'employee-template.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function applyDefaultRates() {
+            if (confirm('Set all employees to Saskatchewan minimum wage ($15/hr)?')) {
+                employees.forEach(emp => {
+                    emp.hourlyRate = 15.00;
+                });
+                localStorage.setItem('employees', JSON.stringify(employees));
+                updateEmployeeTable();
+                updateStats();
+                alert('All employees set to $15/hr');
+            }
+        }
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

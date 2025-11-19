@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TH OT Manager</title>
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .btn-primary {
+            @apply px-6 py-4 bg-purple-600 text-white rounded-xl font-semibold shadow-lg hover:bg-purple-700 active:scale-95 transition-all text-lg;
+        }
+        .btn-secondary {
+            @apply px-6 py-4 bg-green-600 text-white rounded-xl font-semibold shadow-lg hover:bg-green-700 active:scale-95 transition-all text-lg;
+        }
+        .input-field {
+            @apply w-full px-4 py-4 text-lg border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all;
+        }
+        select.input-field {
+            @apply appearance-none bg-white;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+        }
+        .stat-badge {
+            @apply inline-block px-3 py-1 rounded-full text-sm font-semibold;
+        }
+        .entry-card {
+            @apply bg-white rounded-xl p-4 shadow-md mb-3 border-l-4;
+        }
+        .install-prompt {
+            @apply fixed bottom-4 left-4 right-4 bg-white rounded-xl shadow-2xl p-4 z-50 transform transition-all;
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen pb-6">
+    <!-- Install Prompt (PWA) -->
+    <div id="installPrompt" class="install-prompt hidden">
+        <div class="flex items-start justify-between">
+            <div class="flex-1">
+                <p class="font-bold text-gray-800">Install App</p>
+                <p class="text-sm text-gray-600">Add to home screen for quick access!</p>
+            </div>
+            <button onclick="installApp()" class="ml-3 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-semibold">
+                Install
+            </button>
+            <button onclick="dismissInstall()" class="ml-2 p-2 text-gray-500">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="max-w-2xl mx-auto px-4 py-6">
+        <!-- Header -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-purple-700">OT Manager</h1>
+                    <p class="text-sm text-gray-600 mt-1">Field Data Entry</p>
+                </div>
+                <div class="text-right">
+                    <div class="stat-badge bg-purple-100 text-purple-700">
+                        <span id="entriesCount">0</span> entries
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1" id="periodDisplay">Current Period</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="glass rounded-xl p-4 shadow-lg">
+                <p class="text-xs text-gray-600 uppercase tracking-wide">Period OT</p>
+                <p class="text-2xl font-bold text-purple-700 mt-1" id="periodOT">0 hrs</p>
+            </div>
+            <div class="glass rounded-xl p-4 shadow-lg">
+                <p class="text-xs text-gray-600 uppercase tracking-wide">Your Store</p>
+                <p class="text-2xl font-bold text-purple-700 mt-1" id="defaultStore">-</p>
+            </div>
+        </div>
+
+        <!-- OT Entry Form -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-xl">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <span class="text-2xl mr-2">➕</span>
+                Record Overtime
+            </h2>
+
+            <form id="otForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Date</label>
+                    <input type="date" id="otDate" required class="input-field">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Employee</label>
+                    <select id="otEmployee" required class="input-field" onchange="updateEmployeeInfo()">
+                        <option value="">Select Employee</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Store</label>
+                        <select id="otStore" class="input-field">
+                            <option value="1339">Store 1339</option>
+                            <option value="4505">Store 4505</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">OT Hours</label>
+                        <input type="number" id="otHours" step="0.25" min="0" max="16" required class="input-field" placeholder="0.00" onchange="calculateCost()">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Reason</label>
+                    <select id="otReason" class="input-field">
+                        <option value="Call-in">Call-in/Absence</option>
+                        <option value="High Sales">High Sales</option>
+                        <option value="Short Staffed">Short Staffed</option>
+                        <option value="Training">Training</option>
+                        <option value="Stat Holiday">Statutory Holiday</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="flex items-center gap-3">
+                        <input type="checkbox" id="isStatutory" class="w-6 h-6 text-purple-600 rounded" onchange="calculateCost()">
+                        <span class="text-sm font-semibold text-gray-700">Statutory Holiday (2.5x rate)</span>
+                    </label>
+                </div>
+
+                <div class="bg-purple-50 rounded-xl p-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Estimated Cost:</span>
+                        <span class="text-2xl font-bold text-green-600" id="estimatedCost">$0.00</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1" id="rateInfo">Select employee to calculate</p>
+                </div>
+
+                <button type="submit" class="btn-primary w-full">
+                    <span class="text-2xl mr-2">✅</span>
+                    Record Overtime
+                </button>
+            </form>
+        </div>
+
+        <!-- Recent Entries -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-xl">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <span class="text-2xl mr-2">📋</span>
+                Recent Entries
+            </h2>
+            <div id="entriesList" class="space-y-3">
+                <p class="text-center text-gray-500 py-8">No entries yet</p>
+            </div>
+        </div>
+
+        <!-- Export Button -->
+        <div class="glass rounded-2xl p-6 shadow-xl">
+            <h2 class="text-lg font-bold text-gray-800 mb-3">Export Data</h2>
+            <p class="text-sm text-gray-600 mb-4">Send this file to admin at end of period</p>
+            <button onclick="exportData()" class="btn-secondary w-full">
+                <span class="text-2xl mr-2">📤</span>
+                Export JSON
+            </button>
+            <p class="text-xs text-gray-500 mt-2 text-center" id="exportInfo">No data to export</p>
+        </div>
+
+        <!-- Settings (Hidden, for initial setup) -->
+        <button onclick="openSettings()" class="mt-6 text-white text-sm opacity-50 block mx-auto">
+            ⚙️ Settings
+        </button>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 p-4">
+        <div class="max-w-lg mx-auto mt-20 bg-white rounded-2xl p-6 shadow-2xl">
+            <h3 class="text-2xl font-bold mb-4">Settings</h3>
+
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Default Store</label>
+                <select id="settingsStore" class="input-field">
+                    <option value="1339">Store 1339</option>
+                    <option value="4505">Store 4505</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Manager Name</label>
+                <input type="text" id="managerName" class="input-field" placeholder="Your name">
+            </div>
+
+            <div class="mb-6">
+                <h4 class="font-semibold text-gray-700 mb-2">Load Employee List</h4>
+                <p class="text-xs text-gray-500 mb-2">Import employee data from admin</p>
+                <button onclick="document.getElementById('importEmployees').click()" class="w-full px-4 py-3 bg-blue-600 text-white rounded-xl font-semibold">
+                    Import Employees JSON
+                </button>
+                <input type="file" id="importEmployees" accept=".json" style="display: none;" onchange="importEmployees(event)">
+                <p class="text-xs text-gray-500 mt-2">
+                    Employees loaded: <span class="font-bold" id="employeeCount">0</span>
+                </p>
+            </div>
+
+            <div class="space-y-2">
+                <button onclick="saveSettings()" class="btn-primary w-full">Save Settings</button>
+                <button onclick="closeSettings()" class="w-full px-4 py-3 bg-gray-200 text-gray-700 rounded-xl font-semibold">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data structures
+        let employees = JSON.parse(localStorage.getItem('manager_employees') || '[]');
+        let otEntries = JSON.parse(localStorage.getItem('manager_otEntries') || '[]');
+        let settings = JSON.parse(localStorage.getItem('manager_settings') || '{"store":"1339","manager":""}');
+
+        // Period calculation (14-day periods starting Sep 7, 2025)
+        const PERIOD_START = new Date('2025-09-07');
+        const PERIOD_LENGTH = 14;
+
+        // PWA Install
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installPrompt').classList.remove('hidden');
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    deferredPrompt = null;
+                    dismissInstall();
+                });
+            }
+        }
+
+        function dismissInstall() {
+            document.getElementById('installPrompt').classList.add('hidden');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('otDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('otStore').value = settings.store || '1339';
+
+            updateEmployeeDropdown();
+            updateStats();
+            updateEntriesList();
+            updatePeriodDisplay();
+
+            // Show settings prompt if no employees loaded
+            if (employees.length === 0) {
+                setTimeout(() => {
+                    if (confirm('Welcome! Would you like to import your employee list?')) {
+                        openSettings();
+                    }
+                }, 1000);
+            }
+        });
+
+        // Period calculation
+        function getCurrentPeriod() {
+            const today = new Date();
+            const daysDiff = Math.floor((today - PERIOD_START) / (1000 * 60 * 60 * 24));
+            const periodNumber = Math.floor(daysDiff / PERIOD_LENGTH) + 20;
+            const periodStart = new Date(PERIOD_START.getTime() + (Math.floor(daysDiff / PERIOD_LENGTH) * PERIOD_LENGTH * 24 * 60 * 60 * 1000));
+            const periodEnd = new Date(periodStart.getTime() + (13 * 24 * 60 * 60 * 1000));
+
+            return { number: periodNumber, start: periodStart, end: periodEnd };
+        }
+
+        function updatePeriodDisplay() {
+            const period = getCurrentPeriod();
+            document.getElementById('periodDisplay').textContent = `Period ${period.number}`;
+        }
+
+        // Employee management
+        function updateEmployeeDropdown() {
+            const select = document.getElementById('otEmployee');
+
+            if (employees.length === 0) {
+                select.innerHTML = '<option value="">No employees loaded</option>';
+                return;
+            }
+
+            let html = '<option value="">Select Employee</option>';
+            employees.forEach(emp => {
+                html += `<option value="${emp.name}">${emp.name} ($${emp.hourlyRate}/hr)</option>`;
+            });
+
+            select.innerHTML = html;
+            document.getElementById('employeeCount').textContent = employees.length;
+        }
+
+        function updateEmployeeInfo() {
+            const name = document.getElementById('otEmployee').value;
+            const emp = employees.find(e => e.name === name);
+
+            if (emp) {
+                if (emp.defaultStore && emp.defaultStore !== 'Both') {
+                    document.getElementById('otStore').value = emp.defaultStore;
+                }
+                calculateCost();
+            }
+        }
+
+        function calculateCost() {
+            const empName = document.getElementById('otEmployee').value;
+            const hours = parseFloat(document.getElementById('otHours').value) || 0;
+            const isStat = document.getElementById('isStatutory').checked;
+
+            const emp = employees.find(e => e.name === empName);
+            if (!emp) {
+                document.getElementById('estimatedCost').textContent = '$0.00';
+                document.getElementById('rateInfo').textContent = 'Select employee to calculate';
+                return;
+            }
+
+            const rate = isStat ? 2.5 : 1.5;
+            const cost = hours * emp.hourlyRate * rate;
+            document.getElementById('estimatedCost').textContent = `$${cost.toFixed(2)}`;
+
+            const rateText = isStat ? '2.5x (Stat)' : '1.5x (OT)';
+            document.getElementById('rateInfo').textContent = `${hours} hrs × $${emp.hourlyRate} × ${rateText}`;
+        }
+
+        // OT Entry
+        document.getElementById('otForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const empName = document.getElementById('otEmployee').value;
+            const emp = employees.find(e => e.name === empName);
+
+            if (!emp) {
+                alert('Please select an employee');
+                return;
+            }
+
+            const hours = parseFloat(document.getElementById('otHours').value);
+            const isStat = document.getElementById('isStatutory').checked;
+            const rate = isStat ? 2.5 : 1.5;
+            const cost = hours * emp.hourlyRate * rate;
+
+            const entry = {
+                id: Date.now(),
+                date: document.getElementById('otDate').value,
+                employee: empName,
+                employeeId: emp.id,
+                hourlyRate: emp.hourlyRate,
+                store: document.getElementById('otStore').value,
+                hours: hours,
+                cost: cost,
+                reason: document.getElementById('otReason').value,
+                isStatutory: isStat,
+                addedBy: settings.manager || 'Manager',
+                timestamp: new Date().toISOString()
+            };
+
+            otEntries.push(entry);
+            localStorage.setItem('manager_otEntries', JSON.stringify(otEntries));
+
+            // Reset form
+            document.getElementById('otForm').reset();
+            document.getElementById('otDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('otStore').value = settings.store || '1339';
+
+            updateStats();
+            updateEntriesList();
+
+            // Success feedback
+            const btn = document.querySelector('#otForm button[type="submit"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="text-2xl mr-2">✨</span>Saved!';
+            btn.classList.add('bg-green-600');
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('bg-green-600');
+            }, 2000);
+        });
+
+        // Update stats
+        function updateStats() {
+            const period = getCurrentPeriod();
+            let periodOT = 0;
+            let periodEntries = 0;
+
+            otEntries.forEach(entry => {
+                const entryDate = new Date(entry.date);
+                if (entryDate >= period.start && entryDate <= period.end) {
+                    periodOT += entry.hours;
+                    periodEntries++;
+                }
+            });
+
+            document.getElementById('periodOT').textContent = periodOT.toFixed(2) + ' hrs';
+            document.getElementById('entriesCount').textContent = periodEntries;
+            document.getElementById('defaultStore').textContent = settings.store || '-';
+
+            // Update export info
+            if (periodEntries > 0) {
+                document.getElementById('exportInfo').textContent = `Ready to export ${periodEntries} entries`;
+            } else {
+                document.getElementById('exportInfo').textContent = 'No data to export';
+            }
+        }
+
+        // Update entries list
+        function updateEntriesList() {
+            const container = document.getElementById('entriesList');
+            const period = getCurrentPeriod();
+
+            const periodEntries = otEntries.filter(entry => {
+                const entryDate = new Date(entry.date);
+                return entryDate >= period.start && entryDate <= period.end;
+            }).reverse();
+
+            if (periodEntries.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-8">No entries yet</p>';
+                return;
+            }
+
+            let html = '';
+            periodEntries.forEach(entry => {
+                const borderColor = entry.isStatutory ? 'border-purple-500' : 'border-green-500';
+                const badge = entry.isStatutory ?
+                    '<span class="stat-badge bg-purple-100 text-purple-700 ml-2">STAT</span>' : '';
+
+                html += `
+                    <div class="entry-card ${borderColor}">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <p class="font-bold text-gray-800">${entry.employee}</p>
+                                <p class="text-sm text-gray-600">${new Date(entry.date).toLocaleDateString()} • Store ${entry.store}</p>
+                            </div>
+                            <button onclick="deleteEntry(${entry.id})" class="text-red-500 p-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="text-2xl font-bold text-purple-700">${entry.hours} hrs</span>${badge}
+                                <p class="text-xs text-gray-500">${entry.reason}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xl font-bold text-green-600">$${entry.cost.toFixed(2)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function deleteEntry(id) {
+            if (confirm('Delete this entry?')) {
+                otEntries = otEntries.filter(e => e.id !== id);
+                localStorage.setItem('manager_otEntries', JSON.stringify(otEntries));
+                updateStats();
+                updateEntriesList();
+            }
+        }
+
+        // Export data
+        function exportData() {
+            if (otEntries.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const period = getCurrentPeriod();
+            const periodEntries = otEntries.filter(entry => {
+                const entryDate = new Date(entry.date);
+                return entryDate >= period.start && entryDate <= period.end;
+            });
+
+            const data = {
+                version: '3.0-manager',
+                exportDate: new Date().toISOString(),
+                exportedBy: settings.manager || 'Manager',
+                store: settings.store,
+                period: period.number,
+                periodStart: period.start.toISOString().split('T')[0],
+                periodEnd: period.end.toISOString().split('T')[0],
+                employees: employees.filter(emp =>
+                    periodEntries.some(e => e.employee === emp.name)
+                ),
+                otEntries: periodEntries
+            };
+
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ot-manager-${settings.store}-period${period.number}-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            alert(`✅ Exported ${periodEntries.length} entries for Period ${period.number}`);
+        }
+
+        // Settings
+        function openSettings() {
+            document.getElementById('settingsStore').value = settings.store || '1339';
+            document.getElementById('managerName').value = settings.manager || '';
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            settings.store = document.getElementById('settingsStore').value;
+            settings.manager = document.getElementById('managerName').value;
+            localStorage.setItem('manager_settings', JSON.stringify(settings));
+
+            document.getElementById('otStore').value = settings.store;
+            updateStats();
+            closeSettings();
+
+            alert('Settings saved!');
+        }
+
+        function importEmployees(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+
+                    // Handle different JSON formats
+                    if (data.employees && Array.isArray(data.employees)) {
+                        employees = data.employees;
+                    } else if (Array.isArray(data)) {
+                        employees = data;
+                    } else {
+                        alert('Invalid employee data format');
+                        return;
+                    }
+
+                    // Ensure each employee has required fields
+                    employees = employees.map(emp => ({
+                        id: emp.id || Date.now() + Math.random(),
+                        name: emp.name,
+                        hourlyRate: emp.hourlyRate || 15,
+                        defaultStore: emp.defaultStore || '1339'
+                    }));
+
+                    localStorage.setItem('manager_employees', JSON.stringify(employees));
+                    updateEmployeeDropdown();
+
+                    alert(`✅ Imported ${employees.length} employees`);
+                } catch (err) {
+                    alert('Error importing: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

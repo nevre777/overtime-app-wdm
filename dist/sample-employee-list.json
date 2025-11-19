@@ -1,0 +1,76 @@
+{
+  "version": "3.0",
+  "exportDate": "2025-11-17T00:00:00Z",
+  "employees": [
+    {
+      "id": 1700000001,
+      "name": "Dev S",
+      "hourlyRate": 17.50,
+      "defaultStore": "1339",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000002,
+      "name": "Navdeep Kaur",
+      "hourlyRate": 16.75,
+      "defaultStore": "1339",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000003,
+      "name": "Avneet Kaur",
+      "hourlyRate": 18.25,
+      "defaultStore": "4505",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000004,
+      "name": "Sarah Johnson",
+      "hourlyRate": 19.00,
+      "defaultStore": "1339",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000005,
+      "name": "Mike Chen",
+      "hourlyRate": 17.00,
+      "defaultStore": "4505",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000006,
+      "name": "Emma Rodriguez",
+      "hourlyRate": 20.50,
+      "defaultStore": "Both",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000007,
+      "name": "Alex Kim",
+      "hourlyRate": 16.00,
+      "defaultStore": "1339",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000008,
+      "name": "Priya Patel",
+      "hourlyRate": 18.75,
+      "defaultStore": "4505",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000009,
+      "name": "Jordan Smith",
+      "hourlyRate": 15.50,
+      "defaultStore": "1339",
+      "createdAt": "2025-11-01T00:00:00Z"
+    },
+    {
+      "id": 1700000010,
+      "name": "Taylor Brown",
+      "hourlyRate": 17.25,
+      "defaultStore": "4505",
+      "createdAt": "2025-11-01T00:00:00Z"
+    }
+  ]
+}
